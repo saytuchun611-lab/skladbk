@@ -34,9 +34,12 @@ workflows:
             -archivePath build/ios/app.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             archive
+          rm -rf build/ios/ipa
           mkdir -p build/ios/ipa/Payload
-          cp -r build/ios/app.xcarchive/Products/Applications/App.app build/ios/ipa/Payload/
-          cd build/ios/ipa && zip -r ../app.ipa Payload
+          cp -R build/ios/app.xcarchive/Products/Applications/*.app build/ios/ipa/Payload/
+          ls -R build/ios/ipa/Payload
+          cd build/ios/ipa && zip -r -y ../app.ipa Payload
+          unzip -l build/ios/app.ipa | head -n 30
 
     artifacts:
       - build/ios/*.ipa
