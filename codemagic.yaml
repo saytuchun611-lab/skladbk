@@ -15,11 +15,27 @@ workflows:
       - name: Install dependencies
         script: npm install --legacy-peer-deps
 
+      - name: Check files
+        script: |
+          echo "=== ROOT ==="
+          ls -la
+          echo "=== WWW ==="
+          ls -lh www || echo "NO WWW FOLDER"
+          du -sh www || true
+          echo "=== INDEX ==="
+          ls -lh index.html || echo "NO index.html in root"
+
       - name: Create iOS project
         script: |
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 --legacy-peer-deps
+          mkdir -p www
+          if [ ! -f www/index.html ] && [ -f index.html ]; then cp index.html www/index.html; fi
+          ls -lh www/
           npx cap add ios || true
           npx cap sync ios
+          echo "=== PUBLIC ==="
+          ls -lh ios/App/App/public/ | head -n 20
+          du -sh ios/App/App/public/
 
       - name: Set camera permission
         script: |
@@ -29,7 +45,6 @@ workflows:
         script: |
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/App/App.xcodeproj/project.pbxproj || true
           sed -i '' 's/platform :ios.*/platform :ios, "15.0"/' ios/App/Podfile || true
-          grep -r "IPHONEOS_DEPLOYMENT_TARGET" ios/App/App.xcodeproj/project.pbxproj | head -n 5
 
       - name: Build IPA
         script: |
@@ -44,13 +59,14 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
-          ls -R build/ios/derivedData/Build/Products/Release-iphoneos
           rm -rf build/ios/ipa
           mkdir -p build/ios/ipa/Payload
           cp -R build/ios/derivedData/Build/Products/Release-iphoneos/*.app build/ios/ipa/Payload/
-          ls -R build/ios/ipa/Payload
-          cd build/ios/ipa && zip -r -y ../app.ipa Payload
-          unzip -l build/ios/app.ipa | head -n 30
+          echo "=== PAYLOAD SIZE ==="
+          du -sh build/ios/ipa/Payload/
+          ls -lh build/ios/ipa/Payload/App.app/public/ | head -n 20
+          ditto -c -k --sequesterRsrc --keepParent build/ios/ipa/Payload build/ios/app.ipa
+          ls -lh build/ios/app.ipa
 
     artifacts:
       - build/ios/*.ipa
