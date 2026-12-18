@@ -32,12 +32,15 @@ workflows:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -sdk iphoneos \
-            -archivePath build/ios/app.xcarchive \
+            -derivedDataPath build/ios/derivedData \
             CODE_SIGNING_ALLOWED=NO \
-            archive
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          ls -R build/ios/derivedData/Build/Products/Release-iphoneos
           rm -rf build/ios/ipa
           mkdir -p build/ios/ipa/Payload
-          cp -R build/ios/app.xcarchive/Products/Applications/*.app build/ios/ipa/Payload/
+          cp -R build/ios/derivedData/Build/Products/Release-iphoneos/*.app build/ios/ipa/Payload/
           ls -R build/ios/ipa/Payload
           cd build/ios/ipa && zip -r -y ../app.ipa Payload
           unzip -l build/ios/app.ipa | head -n 30
