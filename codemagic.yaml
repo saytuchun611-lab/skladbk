@@ -5,9 +5,6 @@ workflows:
     instance_type: mac_mini_m2
 
     environment:
-      ios_signing:
-        distribution_type: development
-        bundle_identifier: kg.alimobile.sklad
       vars:
         BUNDLE_ID: kg.alimobile.sklad
         XCODE_WORKSPACE: ios/App/App.xcworkspace
