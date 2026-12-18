@@ -25,6 +25,12 @@ workflows:
         script: |
           /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Kamera IMEI skanerlash uchun ishlatiladi.'" ios/App/App/Info.plist || true
 
+      - name: Fix deployment target to iOS 15
+        script: |
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/App/App.xcodeproj/project.pbxproj || true
+          sed -i '' 's/platform :ios.*/platform :ios, "15.0"/' ios/App/Podfile || true
+          grep -r "IPHONEOS_DEPLOYMENT_TARGET" ios/App/App.xcodeproj/project.pbxproj | head -n 5
+
       - name: Build IPA
         script: |
           xcodebuild -workspace "$XCODE_WORKSPACE" \
@@ -33,6 +39,7 @@ workflows:
             -destination "generic/platform=iOS" \
             -sdk iphoneos \
             -derivedDataPath build/ios/derivedData \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
