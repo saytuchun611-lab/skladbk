@@ -83,12 +83,13 @@ input,select{width:100%;padding:12px;margin:5px 0;border:1px solid #2a2a3d;borde
 <script>
 // === БАЗА: FIREBASE + localStorage ===
 const firebaseConfig = {
-  apiKey: "ВСТАВЬ_СЮДА_ТВОЙ_API_KEY",
+  apiKey: "AIzaSyBcTKCNQ4mg7Je-jKTgMn07U3PqZmMAtW4",
   authDomain: "sklad-telefony.firebaseapp.com",
   projectId: "sklad-telefony",
-  storageBucket: "sklad-telefony.appspot.com",
-  messagingSenderId: "ВСТАВЬ_СЮДА",
-  appId: "ВСТАВЬ_СЮДА"
+  storageBucket: "sklad-telefony.firebasestorage.app",
+  messagingSenderId: "731093218872",
+  appId: "1:731093218872:web:bc7e57c4ecff83dc8698cd",
+  measurementId: "G-EB4PWNJ0WR"
 };
 let db=null;
 try{ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }catch(e){ db=null; console.log("Firebase off:",e); }
