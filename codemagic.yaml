@@ -1,16 +1,12 @@
-
 workflows:
   ios-app-store:
     name: SKLAD iOS
     max_build_duration: 60
     instance_type: mac_mini_m2
 
-    integrations:
-      app_store_connect: AppStoreConnect
-
     environment:
       ios_signing:
-        distribution_type: app_store
+        distribution_type: development
         bundle_identifier: kg.alimobile.sklad
       vars:
         BUNDLE_ID: kg.alimobile.sklad
@@ -31,15 +27,20 @@ workflows:
         script: |
           /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Kamera IMEI skanerlash uchun ishlatiladi.'" ios/App/App/Info.plist || true
 
-      - name: Apply signing profiles
-        script: xcode-project use-profiles
-
       - name: Build IPA
         script: |
-          xcode-project build-ipa \
-            --workspace "$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME"
+          xcodebuild -workspace "$XCODE_WORKSPACE" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/ios/app.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/app.xcarchive/Products/Applications/App.app build/ios/ipa/Payload/
+          cd build/ios/ipa && zip -r ../app.ipa Payload
 
     artifacts:
+      - build/ios/*.ipa
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
