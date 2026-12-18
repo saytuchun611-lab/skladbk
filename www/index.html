@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>СКЛАД - Телефоны</title>
+<meta name="theme-color" content="#0f0f12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b0b14;color:#fff;display:flex;min-height:100vh}
+.sidebar{width:230px;background:#0f0f12;padding:18px 14px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;border-right:1px solid #1f1f2e;position:sticky;top:0;height:100vh}
+.logo{font-size:20px;font-weight:900;margin-bottom:18px}.logo span{color:#ff6b00}
+.nav{padding:11px 12px;border-radius:10px;cursor:pointer;color:#a1a1aa;font-size:14px;font-weight:700;border:0;background:none;text-align:left;width:100%}
+.nav.active{background:#ff6b00;color:#fff}
+.side-email{margin-top:auto;font-size:11px;color:#71717a;word-break:break-all}
+.main{flex:1;padding:18px;max-width:900px;margin:0 auto;width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topbar small{color:#a1a1aa}
+.mobile-nav{display:none;gap:6px;width:100%;margin-top:10px}
+.mobile-nav button{flex:1;padding:10px 4px;border:0;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;background:#1c1c28;color:#fff}
+.mobile-nav button.active{background:#ff6b00}
+.mobile-nav button.logout{background:#ef4444}
+h2{margin:6px 0 14px;font-size:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#15151f;border:1px solid #26263a;border-radius:14px;padding:12px}
+.stat small{color:#a1a1aa;font-size:12px}
+.stat b{font-size:20px;display:block;margin-top:4px}
+.card{background:#15151f;border:1px solid #26263a;border-radius:16px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:16px}
+input,select{width:100%;padding:12px;margin:5px 0;border:1px solid #2a2a3d;border-radius:10px;background:#0f0f12;color:#fff;font-size:14px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{width:100%;padding:12px;border:0;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer;color:#fff;margin-top:6px}
+.btn-orange{background:#ff6b00}.btn-pink{background:#ec4899}.btn-cyan{background:#06b6d4}.btn-green{background:#22c55e}.btn-red{background:#ef4444}.btn-grey{background:#33333f}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:#d4d4d8;margin:8px 0}
+.check input{width:18px;height:18px;margin:0;accent-color:#ff6b00}
+.item{background:#0f0f12;padding:12px;border-radius:12px;margin-top:10px;border:1px solid #26263a;border-left:4px solid #ff6b00}
+.item b{font-size:15px}.item small{color:#9ca3af}
+.sold{border-left-color:#22c55e;opacity:.8}
+.btns{display:flex;gap:6px;margin-top:8px}.btns button{padding:8px;font-size:13px;margin:0;flex:1}
+.link{background:none;color:#ff6b00;font-size:14px;text-decoration:underline;padding:6px;border:0;cursor:pointer;width:100%}
+.err{color:#ef4444;text-align:center;font-size:14px}
+.login-wrap{max-width:480px;margin:40px auto;padding:0 14px;width:100%}
+.filter-row{display:flex;gap:6px;margin-top:8px}.filter-row button{flex:1}
+#scannerOverlay{position:fixed;inset:0;background:#000;z-index:9999;display:none;flex-direction:column}
+#scannerOverlay.open{display:flex}
+#scannerTop{display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(0,0,0,.75);color:#fff;font-weight:800;z-index:5;gap:8px}
+#scannerTop .top-btns{display:flex;gap:8px}
+#scannerTop button{border:0;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer;color:#fff}
+#flashBtn{background:#33333f}#flashBtn.on{background:#facc15;color:#000}
+#closeBtn{background:#ef4444}
+#reader{flex:1;width:100%;position:relative;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center}
+#nativeVideo{width:100%;height:100%;object-fit:cover;display:none}
+.scan-frame{position:absolute;left:10%;right:10%;top:30%;height:34%;border:3px solid #ff6b00;border-radius:16px;z-index:3;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+.scan-line{position:absolute;left:12%;right:12%;height:3px;background:#ff6b00;box-shadow:0 0 12px #ff6b00;z-index:4;animation:scanMove 1.1s ease-in-out infinite alternate;pointer-events:none}
+@keyframes scanMove{from{top:33%}to{top:60%}}
+.scan-hint{position:absolute;left:0;right:0;bottom:28px;text-align:center;color:#fff;font-size:14px;z-index:3;text-shadow:0 1px 6px #000;pointer-events:none;padding:0 16px}
+.scan-status{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#22c55e;padding:6px 12px;border-radius:20px;font-size:12px;z-index:4;white-space:nowrap}
+@media(max-width:760px){.sidebar{display:none}.mobile-nav{display:flex}.stats{grid-template-columns:1fr 1fr}.main{padding:12px}}
+</style>
+</head>
+<body>
+<div id="loginBox" class="login-wrap" style="display:none"><div class="card"><h2 style="text-align:center">🔒 Вход в <span style="color:#ff6b00">СКЛАД</span></h2><input id="loginEmail" type="email" placeholder="Эл. почта"><input id="loginPass" type="password" placeholder="Пароль"><button class="btn btn-orange" onclick="doLogin()">Войти</button><button class="link" onclick="showRegister()">Нет аккаунта? Создать</button><p class="err" id="loginError"></p></div></div>
+<div id="regBox" class="login-wrap" style="display:none"><div class="card"><h2 style="text-align:center">📝 Создать <span style="color:#ff6b00">аккаунт</span></h2><input id="regEmail" type="email" placeholder="Эл. почта"><input id="regPass" type="password" placeholder="Пароль (мин. 6 символов)"><button class="btn btn-orange" onclick="doRegister()">Создать аккаунт</button><button class="link" onclick="showLogin()">Уже есть? Войти</button><p class="err" id="regError"></p></div></div>
+<div id="appBox" style="display:none">
+<div class="sidebar"><div class="logo">📱 Retailer<span>OS</span></div><button class="nav active" id="nav-all" onclick="setPage('all')">📦 Товары</button><button class="nav" id="nav-sold" onclick="setPage('sold')">✅ Продано</button><button class="nav" id="nav-history" onclick="setPage('history')">🕘 История</button><button class="nav" style="background:#ef4444;color:#fff" onclick="doLogout()">🚪 Выйти</button><div class="side-email" id="sideEmail"></div></div>
+<div class="main">
+<div class="topbar"><span>📦 Inventory — <b>Телефоны</b></span><small id="userInfo"></small></div>
+<div class="mobile-nav"><button id="m-all" class="active" onclick="setPage('all')">📦 Товары</button><button id="m-sold" onclick="setPage('sold')">✅ Продано</button><button id="m-history" onclick="setPage('history')">🕘 История</button><button class="logout" onclick="doLogout()">🚪 Выйти</button></div>
+<h2 id="pageTitle">Товары</h2>
+<div class="stats"><div class="stat"><small>🛒 Купил всего</small><b id="stBuyCount">0 шт</b></div><div class="stat"><small>✅ Продал всего</small><b id="stSoldCount">0 шт</b></div><div class="stat"><small>📦 В наличии</small><b id="stStock">0 шт</b></div><div class="stat"><small>💸 Потратил</small><b id="stBuySum">0 сом</b></div><div class="stat"><small>💰 Выручка</small><b id="stSellSum" style="color:#22c55e">0 сом</b></div><div class="stat"><small>📈 Прибыль</small><b id="stProfit" style="color:#ff6b00">0 сом</b></div></div>
+<div class="card" id="addCard"><h3>➕ Добавить телефон</h3><input id="model" placeholder="Модель — напр. iPhone 15 Pro"><div class="row"><select id="memory"><option>64 ГБ</option><option>128 ГБ</option><option>256 ГБ</option><option>512 ГБ</option><option>1 ТБ</option></select><input id="color" placeholder="Цвет"></div><div class="row"><input id="price" type="number" placeholder="Цена продажи (сом)"><input id="buy" type="number" placeholder="Закупка (сом)"></div><input id="imei1" placeholder="IMEI 1 — сканируй" inputmode="numeric" autocomplete="off"><input id="imei2" placeholder="IMEI 2 — сканируй" inputmode="numeric" autocomplete="off"><div class="row"><button class="btn btn-pink" onclick="startScan('imei1')">📷 Сканер IMEI 1</button><button class="btn btn-cyan" onclick="startScan('imei2')">📷 Сканер IMEI 2</button></div><label class="check"><input type="checkbox" id="alreadySold"> Уже продан — добавить в «Продано»</label><button class="btn btn-orange" onclick="addPhone()">+ Добавить в склад</button></div>
+<div class="card"><input id="search" placeholder="🔍 Поиск по модели, IMEI" oninput="render()"><div class="filter-row"><button class="btn btn-grey" onclick="filter='all';render()">Все</button><button class="btn btn-orange" onclick="filter='stock';render()">В наличии</button><button class="btn btn-green" onclick="filter='sold';render()">Продано</button></div><div id="list"></div></div>
+</div></div>
+<div id="scannerOverlay"><div id="scannerTop"><span id="scannerTitle">Сканирование IMEI 1</span><div class="top-btns"><button id="flashBtn" onclick="toggleTorch()">🔦 Вспышка</button><button id="closeBtn" onclick="stopScan()">✕ Закрыть</button></div></div><div id="reader" onclick="tapFocus(event)"><video id="nativeVideo" playsinline muted></video><div class="scan-frame"></div><div class="scan-line"></div><div class="scan-status" id="scanStatus">● Ищу штрих-код...</div><div class="scan-hint">Тапни для фокуса. Держи 20-25 см, штрих-код внутри рамки.</div></div></div>
+<script>
+// === БАЗА: FIREBASE + localStorage ===
+const firebaseConfig = {
+  apiKey: "ВСТАВЬ_СЮДА_ТВОЙ_API_KEY",
+  authDomain: "sklad-telefony.firebaseapp.com",
+  projectId: "sklad-telefony",
+  storageBucket: "sklad-telefony.appspot.com",
+  messagingSenderId: "ВСТАВЬ_СЮДА",
+  appId: "ВСТАВЬ_СЮДА"
+};
+let db=null;
+try{ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }catch(e){ db=null; console.log("Firebase off:",e); }
+let items=[]; try{items=JSON.parse(localStorage.getItem('sklad_phones')||'[]')}catch(e){items=[]}
+let filter='all'; let currentUser=localStorage.getItem('sklad_user')||'';
+function saveLocal(){ localStorage.setItem('sklad_phones',JSON.stringify(items)); }
+function hideAll(){ document.getElementById('loginBox').style.display='none'; document.getElementById('regBox').style.display='none'; document.getElementById('appBox').style.display='none'; }
+function showLogin(){ hideAll(); document.getElementById('loginBox').style.display='block'; }
+function showRegister(){ hideAll(); document.getElementById('regBox').style.display='block'; }
+async function doRegister(){
+  var e=document.getElementById('regEmail').value.trim(); var p=document.getElementById('regPass').value;
+  if(!e||p.length<4){ document.getElementById('regError').textContent='Введи почту и пароль от 4 символов'; return; }
+  try{ if(db) await firebase.auth().createUserWithEmailAndPassword(e,p); }catch(err){ if(err.code!=='auth/email-already-in-use'){ document.getElementById('regError').textContent=err.message; return; } }
+  localStorage.setItem('sklad_user',e); localStorage.setItem('sklad_pass_'+e,p); currentUser=e; enterApp();
+}
+async function doLogin(){
+  var e=document.getElementById('loginEmail').value.trim(); var p=document.getElementById('loginPass').value;
+  if(!e){ document.getElementById('loginError').textContent='Введи почту'; return; }
+  if(db){
+    try{ await firebase.auth().signInWithEmailAndPassword(e,p); }
+    catch(err){ var s=localStorage.getItem('sklad_pass_'+e); if(s&&s!==p){ document.getElementById('loginError').textContent='Неверный пароль!'; return; } if(err.code==='auth/user-not-found'){ document.getElementById('loginError').textContent='Нет такого аккаунта, создай его'; return; } }
+  } else {
+    var s2=localStorage.getItem('sklad_pass_'+e); if(s2&&s2!==p){ document.getElementById('loginError').textContent='Неверный пароль!'; return; }
+  }
+  localStorage.setItem('sklad_user',e); currentUser=e; enterApp();
+}
+async function doLogout(){ if(!confirm('Выйти из аккаунта?')) return; try{ if(db) await firebase.auth().signOut(); }catch(e){} localStorage.removeItem('sklad_user'); currentUser=''; location.reload(); }
+function enterApp(){ hideAll(); document.getElementById('appBox').style.display='flex'; document.getElementById('userInfo').textContent='Вы вошли как: '+currentUser; document.getElementById('sideEmail').textContent=currentUser; loadFromFirebase(); }
+async function loadFromFirebase(){
+  if(!db){ render(); return; }
+  try{
+    const snap=await db.collection('phones').get();
+    if(!snap.empty){ items=[]; snap.forEach(d=>items.push(d.data())); items.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); saveLocal(); }
+    render();
+  }catch(e){ alert("База не работает: "+e.message+"\nПроверь Rules в Firebase! Должно быть allow read, write: if true"); render(); }
+}
+function setPage(p){ filter=p==='sold'?'sold':p==='history'?'sold':'all'; document.getElementById('pageTitle').textContent=p==='all'?'Товары':p==='sold'?'Продано':'История'; document.getElementById('addCard').style.display=p==='all'?'block':'none'; ['nav-all','nav-sold','nav-history'].forEach(id=>{var el=document.getElementById(id); if(el) el.classList.remove('active')}); var nid=p==='all'?'nav-all':p==='sold'?'nav-sold':'nav-history'; if(document.getElementById(nid)) document.getElementById(nid).classList.add('active'); ['m-all','m-sold','m-history'].forEach(id=>document.getElementById(id).classList.remove('active')); document.getElementById(p==='all'?'m-all':p==='sold'?'m-sold':'m-history').classList.add('active'); render(); }
+// === КАМЕРА УЛУЧШЕННАЯ ===
+var codeReader=null, scanTarget='imei1', torchOn=false, videoTrack=null, scanStream=null, scanRunning=false, detector=null;
+function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(); var g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=0.2; o.start(); setTimeout(()=>{o.stop();c.close()},120); }catch(e){} }
+async function tapFocus(){ if(!videoTrack) return; try{ await videoTrack.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(e){} }
+function onBarcodeFound(clean){ if(!scanRunning) return; document.getElementById(scanTarget).value=clean; if(navigator.vibrate) navigator.vibrate(120); beep(); document.getElementById('scanStatus').textContent='✅ Найдено: '+clean; scanRunning=false; setTimeout(()=>{ stopScan(); if(scanTarget==='imei1'){ setTimeout(()=>{ if(confirm('IMEI 1: '+clean+'\nСканировать IMEI 2?')) startScan('imei2'); },200); } },250); }
+async function startScan(target){
+  scanTarget=target; torchOn=false; scanRunning=true;
+  document.getElementById('flashBtn').textContent='🔦 Вспышка'; document.getElementById('flashBtn').classList.remove('on');
+  document.getElementById('scannerTitle').textContent=target==='imei1'?'Сканирование IMEI 1':'Сканирование IMEI 2';
+  document.getElementById('scannerOverlay').classList.add('open'); document.body.style.overflow='hidden';
+  document.getElementById('scanStatus').textContent='● Ищу штрих-код... Держи ровно';
+  try{
+    if('BarcodeDetector' in window){ try{ detector=new BarcodeDetector({formats:['code_128','code_39','ean_13','ean_8','upc_a','upc_e','qr_code']}); }catch(e){ detector=null; } }
+    var video=document.getElementById('nativeVideo');
+    try{ scanStream=await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{exact:'environment'}, width:{ideal:1920}, height:{ideal:1080}, focusMode:'continuous'}}); }
+    catch(e){ scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}); }
+    video.srcObject=scanStream; video.style.display='block'; await video.play(); videoTrack=scanStream.getVideoTracks()[0];
+    try{ await videoTrack.applyConstraints({advanced:[{focusMode:'continuous', exposureMode:'continuous', whiteBalanceMode:'continuous'}]}); }catch(e){}
+    if(detector){
+      var loop=async()=>{ if(!scanRunning) return; try{ var codes=await detector.detect(video); if(codes&&codes.length){ var txt=(codes[0].rawValue||'').replace(/\D/g,''); if(txt.length>=10){ onBarcodeFound(txt); return; } } }catch(e){} if(scanRunning) requestAnimationFrame(loop); };
+      loop();
+    } else {
+      if(typeof ZXing==='undefined'){ alert('Нет интернета для сканера'); stopScan(); return; }
+      codeReader=new ZXing.BrowserMultiFormatReader(undefined,150);
+      codeReader.decodeFromVideoDevice(undefined,'nativeVideo',(r)=>{ if(r){ var c=(r.getText()||'').replace(/\D/g,''); if(c.length>=10) onBarcodeFound(c); } });
+    }
+  }catch(e){ alert('Камера: '+e.message); stopScan(); }
+}
+async function toggleTorch(){
+  if(!videoTrack){ try{ var v=document.getElementById('nativeVideo'); if(v&&v.srcObject) videoTrack=v.srcObject.getVideoTracks()[0]; }catch(e){} }
+  if(!videoTrack){ alert('Вспышка не поддерживается'); return; }
+  try{ var caps=videoTrack.getCapabilities?videoTrack.getCapabilities():{}; if(!caps.torch){ alert('Вспышка не поддерживается'); return; } torchOn=!torchOn; await videoTrack.applyConstraints({advanced:[{torch:torchOn}]}); document.getElementById('flashBtn').textContent=torchOn?'🔦 Вспышка ВКЛ':'🔦 Вспышка'; document.getElementById('flashBtn').classList.toggle('on',torchOn); }catch(e){ alert('Вспышка: '+e.message); }
+}
+async function stopScan(){ scanRunning=false; torchOn=false; videoTrack=null; document.getElementById('flashBtn').textContent='🔦 Вспышка'; document.getElementById('flashBtn').classList.remove('on'); document.getElementById('scannerOverlay').classList.remove('open'); document.body.style.overflow=''; document.getElementById('nativeVideo').style.display='none'; if(codeReader){ try{codeReader.reset()}catch(e){} codeReader=null; } if(scanStream){ try{scanStream.getTracks().forEach(t=>t.stop())}catch(e){} scanStream=null; } try{ var v=document.getElementById('nativeVideo'); v.srcObject=null; }catch(e){} }
+document.getElementById('imei1').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('imei2').focus()}});
+document.getElementById('imei2').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('price').focus()}});
+// === ДОБАВИТЬ / УДАЛИТЬ / ПРОДАТЬ — В FIREBASE + ЛОКАЛЬНО ===
+async function addPhone(){
+  var model=document.getElementById('model').value.trim(); var memory=document.getElementById('memory').value; var color=document.getElementById('color').value.trim(); var price=Number(document.getElementById('price').value||0); var buy=Number(document.getElementById('buy').value||0); var imei1=document.getElementById('imei1').value.trim(); var imei2=document.getElementById('imei2').value.trim(); var sold=document.getElementById('alreadySold').checked;
+  if(!model){ alert('Введи модель!'); return; }
+  if(!imei1){ alert('Введи IMEI 1!'); return; }
+  if(items.find(x=>x.imei1===imei1)){ alert('Такой IMEI 1 уже есть!'); return; }
+  var newItem={id:imei1, model:model, memory:memory, color:color, price:price, buy:buy, imei:imei1, imei1:imei1, imei2:imei2, sold:sold, date:new Date().toLocaleDateString(), createdAt:Date.now()};
+  items.unshift(newItem); saveLocal(); render();
+  if(db){ try{ await db.collection('phones').doc(imei1).set(newItem); }catch(e){ alert("В облако не сохранилось: "+e.message+"\nЛокально сохранено. Проверь Rules!"); } }
+  ['model','color','price','buy','imei1','imei2'].forEach(id=>document.getElementById(id).value=''); document.getElementById('alreadySold').checked=false; alert('Добавлено: '+model);
+}
+async function toggleSold(id,sold){ var it=items.find(x=>x.id===id); if(it){ it.sold=!sold; saveLocal(); if(db){ try{ await db.collection('phones').doc(id).update({sold:it.sold}); }catch(e){} } render(); } }
+async function del(id){ if(!confirm('Удалить?')) return; items=items.filter(x=>x.id!==id); saveLocal(); if(db){ try{ await db.collection('phones').doc(id).delete(); }catch(e){} } render(); }
+function render(){ var q=document.getElementById('search').value.toLowerCase(); var soldItems=items.filter(x=>x.sold); var stockItems=items.filter(x=>!x.sold); var buySum=items.reduce((s,x)=>s+(Number(x.buy)||0),0); var sellSum=soldItems.reduce((s,x)=>s+(Number(x.price)||0),0); var profit=sellSum-soldItems.reduce((s,x)=>s+(Number(x.buy)||0),0); document.getElementById('stBuyCount').textContent=items.length+' шт'; document.getElementById('stSoldCount').textContent=soldItems.length+' шт'; document.getElementById('stStock').textContent=stockItems.length+' шт'; document.getElementById('stBuySum').textContent=buySum+' сом'; document.getElementById('stSellSum').textContent=sellSum+' сом'; document.getElementById('stProfit').textContent=profit+' сом'; var html=''; items.forEach(it=>{ if(filter==='stock'&&it.sold) return; if(filter==='sold'&&!it.sold) return; var hay=(it.model+' '+(it.imei1||'')+' '+(it.imei2||'')).toLowerCase(); if(q&&hay.indexOf(q)===-1) return; var prof=(Number(it.price)||0)-(Number(it.buy)||0); html+='<div class="item '+(it.sold?'sold':'')+'"><b>'+it.model+' '+(it.memory||'')+' '+(it.color||'')+'</b><br><small>IMEI 1: '+(it.imei1||'')+(it.imei2?'<br>IMEI 2: '+it.imei2:'')+' • '+(it.date||'')+'</small><br>Цена: <b style="color:#ff6b00">'+(it.price||'-')+' сом</b> • Закупка: '+(it.buy||'-')+' сом • Прибыль: <b style="color:#22c55e">'+prof+' сом</b> '+(it.sold?'<br><b style="color:#22c55e">✅ ПРОДАН</b>':'')+'<div class="btns"><button class="'+(it.sold?'btn-grey':'btn-green')+'" onclick="toggleSold(\''+it.id+'\','+it.sold+')">'+(it.sold?'↩ Вернуть':'✔ Продать')+'</button><button class="btn-red" onclick="del(\''+it.id+'\')">Удалить</button></div></div>'; }); document.getElementById('list').innerHTML=html||'<p style="text-align:center;color:#9ca3af">Пока пусто</p>'; }
+if(currentUser){ enterApp(); } else { showLogin(); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
